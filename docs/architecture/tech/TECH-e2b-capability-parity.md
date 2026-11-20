@@ -390,7 +390,7 @@ node --test tests/contract/*.test.mjs
 
 | 优先级 | 空档 | 性质 | 取证 | 说明 |
 | --- | --- | --- | --- | --- |
-| 1 | **500 ms 热分配目标没有测量者，三份性能文档互不 join** | 缺产物 | `tools/bench-sandbox-pool-claim.mjs` | 目标（`PRD.md` 第 6 节）说的是"公开参考环境中 Pool 到 Workspace 绑定 p95 小于 500 ms"；基线（`docs/architecture/tech/TECH-performance-baseline.md`）自述**发布门禁资格：不合格**，且其第 0.2 条明确"分子（编排）已测、分母（真实沙箱启动）不存在"，测的是编排地板；容量分片（`docs/architecture/tech/TECH-performance-and-capacity.md`）声明"全部数值都是工程目标"。三份文件各说各话、无人同时读它们。500 ms 对应的 Pool 路径由 `REQ-2026-0019` 承载——该记录 2026-09-29 已随 `REVIEW-20260730` 接受进入 `ready`，原来的"无需求承载"治理阻塞已解除；现在的缺口是测量者产物本身：Pool Claim→Running 基准承载要等控制面实现切片落地才会创建，故按 `缺产物` 重新登记 |
+| 1 | **500 ms 热分配目标没有测量者，三份性能文档互不 join** | 缺产物 | `bench-sandbox-pool-claim` 基准（待建，当前仓无此工具） | 目标（`PRD.md` 第 6 节）说的是"公开参考环境中 Pool 到 Workspace 绑定 p95 小于 500 ms"；基线（`docs/architecture/tech/TECH-performance-baseline.md`）自述**发布门禁资格：不合格**，且其第 0.2 条明确"分子（编排）已测、分母（真实沙箱启动）不存在"，测的是编排地板；容量分片（`docs/architecture/tech/TECH-performance-and-capacity.md`）声明"全部数值都是工程目标"。三份文件各说各话、无人同时读它们。500 ms 对应的 Pool 路径由 `REQ-2026-0019` 承载——该记录 2026-09-29 已随 `REVIEW-20260730` 接受进入 `ready`，原来的"无需求承载"治理阻塞已解除；现在的缺口是测量者产物本身：Pool Claim→Running 基准承载要等控制面实现切片落地才会创建，故按 `缺产物` 重新登记 |
 
 **本表此前有一行是假的，这正是新增门禁的由来。** 原第 5 行写作「"快速创建/快速部署"的性能断言全为零测试」，性质一栏写着"既无参考硬件也无 Benchmark 套件，且该目标没有任何需求承载"——**这句有一半不成立**：`REQ-2026-0019` 承载的正是这个目标，`tools/bench-sandbox-lifecycle.mjs` 与两平台原始样本也都在树里（样本落在 gitignore 的 `target/` 下，是证据不是缓存）。一张"缺什么"的清单如果不可被目录列举推翻，它就会越写越旧。所以本节改成带性质的表，并由门禁按性质**反向核验**：`缺产物` 点名的路径必须**不存在**、`缺门禁` 点名的路径必须**存在**、`治理阻塞` 必须点名一份**记录在案且尚未 `ready`** 的需求——三者问的都是"这句话能不能被证伪"，不是措辞问题。
 
