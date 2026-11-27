@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use async_trait::async_trait;
 use sdkwork_sandbox_provider_spi::{
     IsolationAssurance, RuntimeCapability, SandboxInstanceId, SandboxInstanceOwnerId,
-    SandboxWorkspaceId, TenantId,
+    SandboxRuntimeKind, SandboxWorkspaceId, TenantId,
 };
 use thiserror::Error;
 
@@ -252,6 +252,10 @@ pub struct CreateSandboxInstanceCommand {
     pub sandbox_instance_disk_mb: u32,
     pub sandbox_instance_required_capabilities: BTreeSet<RuntimeCapability>,
     pub sandbox_instance_minimum_assurance: IsolationAssurance,
+    /// The engine to provision on. The caller states it explicitly rather than
+    /// letting the platform guess, because `docker` and `qemu` are different
+    /// products to bill and support even when the resource shape matches.
+    pub sandbox_instance_runtime_kind: SandboxRuntimeKind,
     pub sandbox_instance_auto_start: bool,
     pub sandbox_instance_expires_at: Option<String>,
     pub sandbox_workspace_id: Option<SandboxWorkspaceId>,
@@ -312,6 +316,7 @@ pub struct SandboxInstance {
     sandbox_instance_disk_mb: u32,
     sandbox_instance_required_capabilities: BTreeSet<RuntimeCapability>,
     sandbox_instance_minimum_assurance: IsolationAssurance,
+    sandbox_instance_runtime_kind: SandboxRuntimeKind,
     sandbox_instance_auto_start: bool,
     sandbox_instance_expires_at: Option<String>,
     sandbox_workspace_id: Option<SandboxWorkspaceId>,
@@ -343,6 +348,10 @@ impl SandboxInstance {
             command.sandbox_instance_disk_mb,
         )?;
         validate_capabilities(&command.sandbox_instance_required_capabilities)?;
+        validate_runtime_kind_meets_assurance(
+            command.sandbox_instance_runtime_kind,
+            command.sandbox_instance_minimum_assurance,
+        )?;
         if let Some(expires_at) = command.sandbox_instance_expires_at.as_deref() {
             validate_expires_at(expires_at)?;
         }
@@ -359,6 +368,7 @@ impl SandboxInstance {
             sandbox_instance_disk_mb: command.sandbox_instance_disk_mb,
             sandbox_instance_required_capabilities: command.sandbox_instance_required_capabilities,
             sandbox_instance_minimum_assurance: command.sandbox_instance_minimum_assurance,
+            sandbox_instance_runtime_kind: command.sandbox_instance_runtime_kind,
             sandbox_instance_auto_start: command.sandbox_instance_auto_start,
             sandbox_instance_expires_at: command.sandbox_instance_expires_at,
             sandbox_workspace_id: command.sandbox_workspace_id,
@@ -387,6 +397,7 @@ impl SandboxInstance {
         sandbox_instance_disk_mb: u32,
         sandbox_instance_required_capabilities: BTreeSet<RuntimeCapability>,
         sandbox_instance_minimum_assurance: IsolationAssurance,
+        sandbox_instance_runtime_kind: SandboxRuntimeKind,
         sandbox_instance_auto_start: bool,
         sandbox_instance_expires_at: Option<String>,
         sandbox_workspace_id: Option<SandboxWorkspaceId>,
@@ -408,6 +419,7 @@ impl SandboxInstance {
             sandbox_instance_disk_mb,
             sandbox_instance_required_capabilities,
             sandbox_instance_minimum_assurance,
+            sandbox_instance_runtime_kind,
             sandbox_instance_auto_start,
             sandbox_instance_expires_at,
             sandbox_workspace_id,
@@ -476,6 +488,12 @@ impl SandboxInstance {
     #[must_use]
     pub fn sandbox_instance_minimum_assurance(&self) -> IsolationAssurance {
         self.sandbox_instance_minimum_assurance
+    }
+
+    /// The runtime engine this instance is provisioned on.
+    #[must_use]
+    pub fn sandbox_instance_runtime_kind(&self) -> SandboxRuntimeKind {
+        self.sandbox_instance_runtime_kind
     }
 
     #[must_use]
@@ -686,6 +704,25 @@ fn validate_capabilities(
         return Err(SandboxInstanceError::Validation {
             field: "sandboxInstanceRequiredCapabilities",
             detail: "declares more capabilities than the persistence bound allows",
+        });
+    }
+    Ok(())
+}
+
+/// Rejects a runtime engine that cannot provide the requested isolation.
+///
+/// The engine is what actually runs the workload, so it — not the client's
+/// assertion — determines the boundary the tenant gets. Asking for a
+/// `dedicated_vm` on `docker` must fail here, before a row is written, instead
+/// of silently provisioning a shared-kernel container behind a stronger label.
+fn validate_runtime_kind_meets_assurance(
+    sandbox_instance_runtime_kind: SandboxRuntimeKind,
+    sandbox_instance_minimum_assurance: IsolationAssurance,
+) -> SandboxInstanceResult<()> {
+    if sandbox_instance_runtime_kind.isolation_assurance() < sandbox_instance_minimum_assurance {
+        return Err(SandboxInstanceError::Validation {
+            field: "sandboxInstanceRuntimeKind",
+            detail: "cannot provide the requested isolation assurance",
         });
     }
     Ok(())
@@ -939,5 +976,101 @@ mod timestamp_grammar_tests {
         rejected("2030-01-01T00:00:00.Z");
         rejected("2030-01-01T00:00:00+00:00");
         rejected("");
+    }
+}
+
+/// The runtime-engine selection is a billing and security decision, so the
+/// service must reject any combination where the chosen engine cannot provide
+/// the isolation the caller asked for. These tests pin the whole matrix rather
+/// than a sample, because a gap here provisions a weaker boundary than the
+/// tenant was promised.
+#[cfg(test)]
+mod runtime_kind_tests {
+    use sdkwork_sandbox_provider_spi::{IsolationAssurance, SandboxRuntimeKind};
+
+    use super::{validate_runtime_kind_meets_assurance, SandboxInstanceError};
+
+    const ENGINES: [SandboxRuntimeKind; 6] = [
+        SandboxRuntimeKind::Sandbox,
+        SandboxRuntimeKind::Docker,
+        SandboxRuntimeKind::Gvisor,
+        SandboxRuntimeKind::Kata,
+        SandboxRuntimeKind::Firecracker,
+        SandboxRuntimeKind::Qemu,
+    ];
+
+    const ASSURANCES: [IsolationAssurance; 5] = [
+        IsolationAssurance::HostUser,
+        IsolationAssurance::Container,
+        IsolationAssurance::UserSpaceKernel,
+        IsolationAssurance::MicroVm,
+        IsolationAssurance::DedicatedVm,
+    ];
+
+    /// Every engine/assurance pair is accepted exactly when the engine's own
+    /// boundary is at least as strong as the requested one.
+    #[test]
+    fn the_accepted_matrix_is_the_engine_assurance_ladder() {
+        for engine in ENGINES {
+            for assurance in ASSURANCES {
+                let accepted = validate_runtime_kind_meets_assurance(engine, assurance).is_ok();
+                let expected = engine.isolation_assurance() >= assurance;
+                assert_eq!(
+                    accepted,
+                    expected,
+                    "engine `{}` vs assurance `{}`: expected accepted={expected}",
+                    engine.as_str(),
+                    assurance.as_str()
+                );
+            }
+        }
+    }
+
+    /// The commercial failure this field exists to prevent: a caller asks for a
+    /// strong boundary but names a weaker engine.
+    #[test]
+    fn requesting_a_stronger_boundary_than_the_engine_provides_is_rejected() {
+        for (engine, assurance) in [
+            (SandboxRuntimeKind::Docker, IsolationAssurance::MicroVm),
+            (SandboxRuntimeKind::Docker, IsolationAssurance::DedicatedVm),
+            (SandboxRuntimeKind::Sandbox, IsolationAssurance::Container),
+            (SandboxRuntimeKind::Gvisor, IsolationAssurance::MicroVm),
+            (SandboxRuntimeKind::Kata, IsolationAssurance::DedicatedVm),
+            (
+                SandboxRuntimeKind::Firecracker,
+                IsolationAssurance::DedicatedVm,
+            ),
+        ] {
+            assert!(
+                matches!(
+                    validate_runtime_kind_meets_assurance(engine, assurance),
+                    Err(SandboxInstanceError::Validation { field, .. })
+                        if field == "sandboxInstanceRuntimeKind"
+                ),
+                "`{}` must not be accepted for `{}`",
+                engine.as_str(),
+                assurance.as_str()
+            );
+        }
+    }
+
+    /// The legitimate combinations a commercial VM product must actually sell.
+    #[test]
+    fn the_shipped_engines_are_accepted_at_their_own_boundary() {
+        for engine in ENGINES {
+            validate_runtime_kind_meets_assurance(engine, engine.isolation_assurance())
+                .unwrap_or_else(|error| {
+                    panic!(
+                        "engine `{}` must serve its own boundary: {error}",
+                        engine.as_str()
+                    )
+                });
+        }
+        // A QEMU instance may also be sold at any weaker tier it exceeds.
+        validate_runtime_kind_meets_assurance(
+            SandboxRuntimeKind::Qemu,
+            IsolationAssurance::Container,
+        )
+        .expect("a full VM satisfies a container request");
     }
 }

@@ -724,6 +724,18 @@
           "dedicated_vm"
         ]
       },
+      "SandboxRuntimeKind": {
+        "type": "string",
+        "description": "Runtime engine the instance is provisioned on. Orthogonal to sandboxInstanceMinimumAssurance: assurance says how strong the boundary is, the engine says what runs the workload.",
+        "enum": [
+          "sandbox",
+          "docker",
+          "gvisor",
+          "kata",
+          "firecracker",
+          "qemu"
+        ]
+      },
       "SandboxRuntimeCapability": {
         "type": "string",
         "enum": [
@@ -853,7 +865,8 @@
           "sandboxInstanceVcpuCount",
           "sandboxInstanceMemoryMb",
           "sandboxInstanceDiskMb",
-          "sandboxInstanceMinimumAssurance"
+          "sandboxInstanceMinimumAssurance",
+          "sandboxInstanceRuntimeKind"
         ],
         "properties": {
           "sandboxInstanceName": {
@@ -912,6 +925,9 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 128
+          },
+          "sandboxInstanceRuntimeKind": {
+            "$ref": "#/components/schemas/SandboxRuntimeKind"
           }
         }
       },
@@ -982,7 +998,8 @@
           "sandboxInstanceDiskMb",
           "sandboxInstanceMinimumAssurance",
           "sandboxInstanceAutoStart",
-          "sandboxVersion"
+          "sandboxVersion",
+          "sandboxInstanceRuntimeKind"
         ],
         "properties": {
           "sandboxInstanceId": {
@@ -1059,6 +1076,9 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "sandboxInstanceRuntimeKind": {
+            "$ref": "#/components/schemas/SandboxRuntimeKind"
           }
         }
       }

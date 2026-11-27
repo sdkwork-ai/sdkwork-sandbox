@@ -19,7 +19,7 @@ use sdkwork_intelligence_sandbox_service::{
 };
 use sdkwork_sandbox_provider_spi::{
     IsolationAssurance, RuntimeCapability, SandboxInstanceId, SandboxInstanceOwnerId,
-    SandboxWorkspaceId, TenantId,
+    SandboxRuntimeKind, SandboxWorkspaceId, TenantId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -159,6 +159,9 @@ pub struct CreateSandboxInstanceRequest {
     #[serde(default)]
     pub sandbox_instance_required_capabilities: Vec<String>,
     pub sandbox_instance_minimum_assurance: String,
+    /// The engine to provision on, mirroring the app-api face. Required for the
+    /// same reason: the engine decides what is actually provisioned.
+    pub sandbox_instance_runtime_kind: String,
     #[serde(default)]
     pub sandbox_instance_auto_start: bool,
     #[serde(default)]
@@ -192,6 +195,7 @@ impl CreateSandboxInstanceRequest {
             sandbox_instance_minimum_assurance: parse_assurance(
                 &self.sandbox_instance_minimum_assurance,
             )?,
+            sandbox_instance_runtime_kind: parse_runtime_kind(&self.sandbox_instance_runtime_kind)?,
             sandbox_instance_auto_start: self.sandbox_instance_auto_start,
             sandbox_instance_expires_at: self.sandbox_instance_expires_at,
             sandbox_workspace_id: parse_workspace_id(self.sandbox_workspace_id)?,
@@ -281,6 +285,7 @@ pub struct SandboxInstanceView {
     pub sandbox_instance_disk_mb: u32,
     pub sandbox_instance_required_capabilities: Vec<&'static str>,
     pub sandbox_instance_minimum_assurance: &'static str,
+    pub sandbox_instance_runtime_kind: &'static str,
     pub sandbox_instance_auto_start: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sandbox_instance_expires_at: Option<String>,
@@ -319,6 +324,9 @@ impl From<&SandboxInstance> for SandboxInstanceView {
             sandbox_instance_minimum_assurance: sandbox_instance
                 .sandbox_instance_minimum_assurance()
                 .as_str(),
+            sandbox_instance_runtime_kind: sandbox_instance
+                .sandbox_instance_runtime_kind()
+                .as_str(),
             sandbox_instance_auto_start: sandbox_instance.sandbox_instance_auto_start(),
             sandbox_instance_expires_at: sandbox_instance
                 .sandbox_instance_expires_at()
@@ -337,6 +345,15 @@ fn parse_profile(value: &str) -> Result<SandboxInstanceProfile, SandboxApiError>
     SandboxInstanceProfile::parse(value).ok_or_else(|| {
         SandboxApiError::bad_request(
             "sandboxInstanceProfile must be one of standard, memory_optimized, compute_optimized",
+        )
+    })
+}
+
+fn parse_runtime_kind(value: &str) -> Result<SandboxRuntimeKind, SandboxApiError> {
+    SandboxRuntimeKind::parse(value.trim()).ok_or_else(|| {
+        SandboxApiError::bad_request(
+            "sandboxInstanceRuntimeKind must be one of sandbox, docker, gvisor, kata, \
+             firecracker, qemu",
         )
     })
 }

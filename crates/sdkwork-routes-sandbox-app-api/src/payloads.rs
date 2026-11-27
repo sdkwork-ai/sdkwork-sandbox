@@ -16,7 +16,7 @@ use sdkwork_intelligence_sandbox_service::{
 };
 use sdkwork_sandbox_provider_spi::{
     IsolationAssurance, RuntimeCapability, SandboxInstanceId, SandboxInstanceOwnerId,
-    SandboxWorkspaceId, TenantId,
+    SandboxRuntimeKind, SandboxWorkspaceId, TenantId,
 };
 use sdkwork_utils_rust::{validated_offset_list_params, OffsetListPageParams};
 use serde::{Deserialize, Serialize};
@@ -118,6 +118,14 @@ pub struct CreateSandboxInstanceRequest {
     #[serde(default)]
     pub sandbox_instance_required_capabilities: Vec<String>,
     pub sandbox_instance_minimum_assurance: String,
+    /// The engine to provision on (`sandbox` | `docker` | `gvisor` | `kata` |
+    /// `firecracker` | `qemu`).
+    ///
+    /// Required rather than defaulted: the engine decides what is actually
+    /// provisioned, and a silent default would let a caller who meant `docker`
+    /// receive a Firecracker microVM — or the reverse — with the same resource
+    /// shape and no visible difference on the wire.
+    pub sandbox_instance_runtime_kind: String,
     #[serde(default)]
     pub sandbox_instance_auto_start: bool,
     #[serde(default)]
@@ -151,6 +159,7 @@ impl CreateSandboxInstanceRequest {
             sandbox_instance_minimum_assurance: parse_assurance(
                 &self.sandbox_instance_minimum_assurance,
             )?,
+            sandbox_instance_runtime_kind: parse_runtime_kind(&self.sandbox_instance_runtime_kind)?,
             sandbox_instance_auto_start: self.sandbox_instance_auto_start,
             sandbox_instance_expires_at: self.sandbox_instance_expires_at,
             sandbox_workspace_id: parse_workspace_id(self.sandbox_workspace_id)?,
@@ -240,6 +249,10 @@ pub struct SandboxInstanceView {
     pub sandbox_instance_disk_mb: u32,
     pub sandbox_instance_required_capabilities: Vec<&'static str>,
     pub sandbox_instance_minimum_assurance: &'static str,
+    /// The runtime engine the instance is provisioned on. Echoed so a caller can
+    /// tell a `docker` instance from a `qemu` one even when the resource shape
+    /// and assurance tier match.
+    pub sandbox_instance_runtime_kind: &'static str,
     pub sandbox_instance_auto_start: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sandbox_instance_expires_at: Option<String>,
@@ -278,6 +291,9 @@ impl From<&SandboxInstance> for SandboxInstanceView {
             sandbox_instance_minimum_assurance: sandbox_instance
                 .sandbox_instance_minimum_assurance()
                 .as_str(),
+            sandbox_instance_runtime_kind: sandbox_instance
+                .sandbox_instance_runtime_kind()
+                .as_str(),
             sandbox_instance_auto_start: sandbox_instance.sandbox_instance_auto_start(),
             sandbox_instance_expires_at: sandbox_instance
                 .sandbox_instance_expires_at()
@@ -305,6 +321,15 @@ fn parse_assurance(value: &str) -> Result<IsolationAssurance, SandboxAppApiError
         SandboxAppApiError::bad_request(
             "sandboxInstanceMinimumAssurance must be one of host_user, container, \
              user_space_kernel, micro_vm, dedicated_vm",
+        )
+    })
+}
+
+fn parse_runtime_kind(value: &str) -> Result<SandboxRuntimeKind, SandboxAppApiError> {
+    SandboxRuntimeKind::parse(value.trim()).ok_or_else(|| {
+        SandboxAppApiError::bad_request(
+            "sandboxInstanceRuntimeKind must be one of sandbox, docker, gvisor, kata, \
+             firecracker, qemu",
         )
     })
 }
@@ -483,6 +508,29 @@ mod tests {
         assert_eq!(2, accepted.len());
     }
 
+    /// The engine field is required on the wire and is parsed through the
+    /// owning vocabulary, so an unknown spelling is a 400 rather than a silent
+    /// fallback to some default engine.
+    #[test]
+    fn runtime_kind_parses_every_engine_and_rejects_unknown_spellings() {
+        for value in ["sandbox", "docker", "gvisor", "kata", "firecracker", "qemu"] {
+            assert_eq!(
+                parse_runtime_kind(value)
+                    .expect("known engine must parse")
+                    .as_str(),
+                value
+            );
+        }
+        // Trimmed input is accepted, matching the other vocabulary parsers.
+        assert!(parse_runtime_kind(" docker ").is_ok());
+        for value in ["", "vmware", "Docker", "qemu-system-x86_64"] {
+            assert!(
+                parse_runtime_kind(value).is_err(),
+                "`{value}` must be rejected"
+            );
+        }
+    }
+
     #[test]
     fn instance_view_serializes_the_version_as_an_int64_string() {
         let parsed_owner = SandboxInstanceOwnerId::parse("user-instance").expect("owner parses");
@@ -498,6 +546,7 @@ mod tests {
             sandbox_instance_disk_mb: 20_480,
             sandbox_instance_required_capabilities: Vec::new(),
             sandbox_instance_minimum_assurance: "host_user",
+            sandbox_instance_runtime_kind: "sandbox",
             sandbox_instance_auto_start: false,
             sandbox_instance_expires_at: None,
             sandbox_workspace_id: None,

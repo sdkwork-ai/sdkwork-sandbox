@@ -8,7 +8,7 @@ mod error;
 mod identity;
 mod provider;
 
-pub use capability::{IsolationAssurance, RuntimeCapability};
+pub use capability::{IsolationAssurance, RuntimeCapability, SandboxRuntimeKind};
 pub use command::{
     sandbox_command_cancellation_fingerprint, sandbox_command_execution_fingerprint,
     sandbox_verify_request_fingerprint, SandboxCommandCancellationRequest,

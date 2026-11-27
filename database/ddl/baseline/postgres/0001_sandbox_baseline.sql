@@ -245,3 +245,49 @@ CREATE INDEX IF NOT EXISTS idx_sandbox_instance_state
 -- so every page must be one bounded index scan instead of OFFSET.
 CREATE INDEX IF NOT EXISTS idx_sandbox_instance_listing
     ON sandbox_instance (tenant_id, created_at DESC, sandbox_instance_id DESC);
+
+-- folded migration: migrations/postgres/0003_sandbox_instance_runtime_kind.up.sql
+-- sdkwork:migration
+-- id: 0003_sandbox_instance_runtime_kind
+-- engine: postgres
+-- module: sandbox
+-- purpose: Record the runtime engine a Sandbox Instance is provisioned on (sandbox | docker | gvisor | kata | firecracker | qemu), orthogonal to sandbox_instance_minimum_assurance
+-- reversible: false
+-- rollback: forward-fix
+-- transactional: true
+-- lock: lightweight
+-- lock_timeout: 2s
+-- statement_timeout: 30s
+-- rewrite: none
+-- replication_wal: bounded ADD COLUMN on a new table with no backfill on a fresh install
+-- cancellation: cancel before transaction commit
+-- recovery: fix forward with a new migration; the column is additive
+-- contract_version: 0.1.0
+
+ALTER TABLE sandbox_instance
+    ADD COLUMN IF NOT EXISTS sandbox_instance_runtime_kind TEXT;
+
+-- On a fresh install the table is empty, so the NOT NULL constraint can be
+-- applied directly. Databases provisioned before this baseline take the
+-- upgrade path and get the backfilled form from the migration file itself.
+ALTER TABLE sandbox_instance
+    ALTER COLUMN sandbox_instance_runtime_kind SET NOT NULL;
+
+ALTER TABLE sandbox_instance
+    DROP CONSTRAINT IF EXISTS ck_sandbox_instance_runtime_kind;
+
+ALTER TABLE sandbox_instance
+    ADD CONSTRAINT ck_sandbox_instance_runtime_kind CHECK (
+        sandbox_instance_runtime_kind IN (
+            'sandbox',
+            'docker',
+            'gvisor',
+            'kata',
+            'firecracker',
+            'qemu'
+        )
+    );
+
+COMMENT ON COLUMN sandbox_instance.sandbox_instance_runtime_kind IS
+    'Runtime engine the instance is provisioned on: sandbox (process boundary) | docker (shared host kernel) | gvisor (user-space kernel) | kata and firecracker (microVM) | qemu (full hardware VM). Orthogonal to sandbox_instance_minimum_assurance, which records the isolation strength the engine must provide.';
+

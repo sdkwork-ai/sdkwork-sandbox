@@ -25,8 +25,8 @@ use sqlx::{PgPool, Row};
 
 use crate::codec::{
     parse_sandbox_isolation_assurance, parse_sandbox_runtime_capabilities,
-    parse_sandbox_session_failure, sandbox_isolation_assurance_value,
-    sandbox_runtime_capabilities_value, sandbox_session_failure_value,
+    parse_sandbox_runtime_kind, parse_sandbox_session_failure, sandbox_isolation_assurance_value,
+    sandbox_runtime_capabilities_value, sandbox_runtime_kind_value, sandbox_session_failure_value,
 };
 
 /// `SQLSTATE` for a unique-constraint violation.
@@ -50,6 +50,7 @@ const SANDBOX_INSTANCE_COLUMNS: &str = "tenant_id, \
      sandbox_instance_disk_mb, \
      sandbox_instance_required_capabilities, \
      sandbox_instance_minimum_assurance, \
+     sandbox_instance_runtime_kind, \
      sandbox_instance_auto_start, \
      to_char(sandbox_instance_expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
         AS sandbox_instance_expires_at, \
@@ -159,6 +160,9 @@ impl SqlxSandboxInstanceRepository {
         let sandbox_instance_minimum_assurance = sandbox_instance_row
             .try_get::<String, _>("sandbox_instance_minimum_assurance")
             .map_err(|_| invalid())?;
+        let sandbox_instance_runtime_kind = sandbox_instance_row
+            .try_get::<String, _>("sandbox_instance_runtime_kind")
+            .map_err(|_| invalid())?;
         let sandbox_instance_auto_start = sandbox_instance_row
             .try_get::<bool, _>("sandbox_instance_auto_start")
             .map_err(|_| invalid())?;
@@ -204,6 +208,7 @@ impl SqlxSandboxInstanceRepository {
                 .map_err(|_| invalid())?,
             parse_sandbox_isolation_assurance(&sandbox_instance_minimum_assurance)
                 .map_err(|_| invalid())?,
+            parse_sandbox_runtime_kind(&sandbox_instance_runtime_kind).map_err(|_| invalid())?,
             sandbox_instance_auto_start,
             sandbox_instance_expires_at,
             sandbox_workspace_id
@@ -264,11 +269,12 @@ impl SandboxInstanceRepository for SqlxSandboxInstanceRepository {
                 sandbox_instance_base_image, sandbox_instance_vcpu_count, \
                 sandbox_instance_memory_mb, sandbox_instance_disk_mb, \
                 sandbox_instance_required_capabilities, sandbox_instance_minimum_assurance, \
+                sandbox_instance_runtime_kind, \
                 sandbox_instance_auto_start, sandbox_instance_expires_at, sandbox_workspace_id, \
                 version\
              ) VALUES (\
                 $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, \
-                CAST($14 AS TIMESTAMPTZ), $15, $16\
+                CAST($14 AS TIMESTAMPTZ), $15, $16, $17\
              ) RETURNING {SANDBOX_INSTANCE_COLUMNS}"
         );
         let mut sandbox_tx = self.sandbox_write_transaction().await?;
@@ -297,6 +303,9 @@ impl SandboxInstanceRepository for SqlxSandboxInstanceRepository {
             ))
             .bind(sandbox_isolation_assurance_value(
                 sandbox_instance.sandbox_instance_minimum_assurance(),
+            ))
+            .bind(sandbox_runtime_kind_value(
+                sandbox_instance.sandbox_instance_runtime_kind(),
             ))
             .bind(sandbox_instance.sandbox_instance_auto_start())
             .bind(sandbox_instance_expires_at_bind(sandbox_instance))

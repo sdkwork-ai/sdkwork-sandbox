@@ -26,8 +26,8 @@ use sdkwork_sandbox_provider_spi::{
     SandboxProviderAllocationRequest, SandboxProviderDescriptor, SandboxProviderDestroyRequest,
     SandboxProviderHealth, SandboxProviderHealthStatus, SandboxProviderId, SandboxProviderKind,
     SandboxProviderReadiness, SandboxProviderResult, SandboxProviderStartRequest,
-    SandboxProviderStopRequest, SandboxRuntimeBindingId, SandboxSessionId, SandboxWorkspaceId,
-    TenantId,
+    SandboxProviderStopRequest, SandboxRuntimeBindingId, SandboxRuntimeKind, SandboxSessionId,
+    SandboxWorkspaceId, TenantId,
 };
 use sqlx::Row;
 
@@ -1477,6 +1477,7 @@ async fn sandbox_postgres_repository_enforces_durable_lifecycle_contract() {
             sandbox_instance_disk_mb: 20_480,
             sandbox_instance_required_capabilities: BTreeSet::new(),
             sandbox_instance_minimum_assurance: IsolationAssurance::HostUser,
+            sandbox_instance_runtime_kind: SandboxRuntimeKind::Sandbox,
             sandbox_instance_auto_start: false,
             sandbox_instance_expires_at: None,
             sandbox_workspace_id: None,

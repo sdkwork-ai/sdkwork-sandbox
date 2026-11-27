@@ -4,7 +4,7 @@ use sdkwork_intelligence_sandbox_service::{
     SandboxOperationOutcome, SandboxSessionFailure, SandboxSessionOperationKind,
     SandboxSessionRepositoryError, SandboxSessionRepositoryResult, SandboxSessionState,
 };
-use sdkwork_sandbox_provider_spi::{IsolationAssurance, RuntimeCapability};
+use sdkwork_sandbox_provider_spi::{IsolationAssurance, RuntimeCapability, SandboxRuntimeKind};
 use serde_json::Value;
 
 pub(crate) fn sandbox_session_state_value(
@@ -96,6 +96,17 @@ pub(crate) fn parse_sandbox_isolation_assurance(
     IsolationAssurance::parse(value).ok_or(SandboxSessionRepositoryError::InvalidStoredData)
 }
 
+pub(crate) fn sandbox_runtime_kind_value(sandbox_runtime_kind: SandboxRuntimeKind) -> &'static str {
+    // Delegates to the owning vocabulary; see `sandbox_runtime_capability_value`.
+    sandbox_runtime_kind.as_str()
+}
+
+pub(crate) fn parse_sandbox_runtime_kind(
+    value: &str,
+) -> SandboxSessionRepositoryResult<SandboxRuntimeKind> {
+    SandboxRuntimeKind::parse(value).ok_or(SandboxSessionRepositoryError::InvalidStoredData)
+}
+
 pub(crate) fn sandbox_session_failure_value(
     sandbox_session_failure: SandboxSessionFailure,
 ) -> &'static str {
@@ -175,16 +186,16 @@ mod tests {
         SandboxOperationOutcome, SandboxSessionFailure, SandboxSessionOperationKind,
         SandboxSessionRepositoryError, SandboxSessionState,
     };
-    use sdkwork_sandbox_provider_spi::RuntimeCapability;
+    use sdkwork_sandbox_provider_spi::{RuntimeCapability, SandboxRuntimeKind};
     use serde_json::json;
 
     use super::{
         parse_sandbox_isolation_assurance, parse_sandbox_operation_kind,
         parse_sandbox_operation_outcome, parse_sandbox_runtime_capabilities,
-        parse_sandbox_session_failure, parse_sandbox_session_state,
+        parse_sandbox_runtime_kind, parse_sandbox_session_failure, parse_sandbox_session_state,
         sandbox_isolation_assurance_value, sandbox_operation_kind_value,
         sandbox_operation_outcome_values, sandbox_runtime_capabilities_value,
-        sandbox_session_failure_value, sandbox_session_state_value,
+        sandbox_runtime_kind_value, sandbox_session_failure_value, sandbox_session_state_value,
     };
 
     #[test]
@@ -198,6 +209,34 @@ mod tests {
         );
         assert_eq!(
             parse_sandbox_runtime_capabilities(json!(["filesystem", "filesystem"])),
+            Err(SandboxSessionRepositoryError::InvalidStoredData)
+        );
+    }
+
+    /// The runtime-kind column is storage vocabulary: a value written by
+    /// `sandbox_runtime_kind_value` must be exactly what the CHECK constraint
+    /// admits and what `parse_sandbox_runtime_kind` reads back.
+    #[test]
+    fn sandbox_runtime_kind_codec_round_trips_every_kind_and_rejects_unknown_values() {
+        for sandbox_runtime_kind in [
+            SandboxRuntimeKind::Sandbox,
+            SandboxRuntimeKind::Docker,
+            SandboxRuntimeKind::Gvisor,
+            SandboxRuntimeKind::Kata,
+            SandboxRuntimeKind::Firecracker,
+            SandboxRuntimeKind::Qemu,
+        ] {
+            assert_eq!(
+                parse_sandbox_runtime_kind(sandbox_runtime_kind_value(sandbox_runtime_kind)),
+                Ok(sandbox_runtime_kind)
+            );
+        }
+        assert_eq!(
+            parse_sandbox_runtime_kind("vmware"),
+            Err(SandboxSessionRepositoryError::InvalidStoredData)
+        );
+        assert_eq!(
+            parse_sandbox_runtime_kind("Docker"),
             Err(SandboxSessionRepositoryError::InvalidStoredData)
         );
     }

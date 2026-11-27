@@ -274,7 +274,9 @@ mod tests {
     use std::sync::Mutex;
 
     use async_trait::async_trait;
-    use sdkwork_sandbox_provider_spi::{IsolationAssurance, SandboxInstanceOwnerId};
+    use sdkwork_sandbox_provider_spi::{
+        IsolationAssurance, SandboxInstanceOwnerId, SandboxRuntimeKind,
+    };
 
     use super::*;
     use crate::instance::{
@@ -539,6 +541,7 @@ mod tests {
             sandbox_instance_disk_mb: 20_480,
             sandbox_instance_required_capabilities: std::collections::BTreeSet::new(),
             sandbox_instance_minimum_assurance: IsolationAssurance::HostUser,
+            sandbox_instance_runtime_kind: SandboxRuntimeKind::Sandbox,
             sandbox_instance_auto_start: false,
             sandbox_instance_expires_at: None,
             sandbox_workspace_id: None,
