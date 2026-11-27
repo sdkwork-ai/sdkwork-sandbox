@@ -136,11 +136,9 @@ function assertProblemMatching(problems, pattern) {
 test("the repository's own platform regime passes with every marker declared", () => {
   const result = assessPlatformRegimeAtRoot(repoRoot);
   assert.deepEqual(result.problems, []);
-  // 2026-09-24: the authorized Local command-execution slice introduced real
-  // process spawning under the provider crate, and the standalone gateway
-  // carries POSIX shutdown handling. All ten markers are declared in
-  // TECH-platform-support.md section 3.1; the control plane stays clean.
-  assert.equal(result.markerCount, 20);
+  // Local execution and gateway shutdown retain 20 markers; Microsandbox adds
+  // 19 markers for Linux KVM preflight, private permissions, and durable fsync.
+  assert.equal(result.markerCount, 39);
 });
 
 test("the rendered report prints every platform and its status", () => {
@@ -401,6 +399,25 @@ test("markers are collected from crates only, and test code counts", () => {
     { path: "crates/sdkwork-sandbox-provider-local/src/process_runner.rs", line: 506, marker: "cfg-macro" },
     { path: "crates/sdkwork-sandbox-provider-local/src/process_runner.rs", line: 534, marker: "cfg-macro" },
     { path: "crates/sdkwork-sandbox-provider-local/src/process_runner.rs", line: 544, marker: "cfg-windows" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/command_store.rs", line: 300, marker: "cfg-unix" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/command_store.rs", line: 307, marker: "cfg-unix" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/lifecycle.rs", line: 315, marker: "cfg-unix" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/lifecycle.rs", line: 317, marker: "std-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/persist.rs", line: 153, marker: "cfg-unix" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/persist.rs", line: 160, marker: "cfg-unix" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 2, marker: "cfg-target-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 4, marker: "cfg-target-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 7, marker: "cfg-target-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 9, marker: "cfg-target-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 11, marker: "cfg-target-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 73, marker: "cfg-target-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 78, marker: "cfg-target-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 85, marker: "cfg-target-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 92, marker: "std-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 154, marker: "cfg-target-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 159, marker: "cfg-target-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 170, marker: "cfg-target-os" },
+    { path: "crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs", line: 190, marker: "cfg-target-os" },
   ]);
   withFixture(
     {

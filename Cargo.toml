@@ -17,6 +17,7 @@ members = [
     "crates/sdkwork-intelligence-sandbox-repository-sqlx",
     "crates/sdkwork-sandbox-provider-local",
     "crates/sdkwork-sandbox-provider-firecracker",
+    "crates/sdkwork-sandbox-provider-microsandbox",
     "crates/sdkwork-sandbox-service-host",
     "crates/sdkwork-sandbox-cli",
     "crates/sdkwork-routes-sandbox-internal-api",
@@ -27,6 +28,8 @@ members = [
 
 [workspace.dependencies]
 sha2 = "0.10.9"
+microsandbox = { version = "=0.8.3", default-features = false, features = ["local", "net"] }
+microsandbox-types = "=0.8.3"
 sdkwork-web-core = { path = "../sdkwork-web-framework/crates/sdkwork-web-core" }
 sdkwork-web-contract = { path = "../sdkwork-web-framework/crates/sdkwork-web-contract" }
 sdkwork-web-bootstrap = { path = "../sdkwork-web-framework/crates/sdkwork-web-bootstrap" }
@@ -36,6 +39,7 @@ async-trait = "0.1"
 axum = "0.8"
 base64 = "0.22"
 dotenvy = "0.15"
+fs2 = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "json"] }
@@ -45,12 +49,14 @@ process-wrap = { version = "10.0", default-features = false, features = ["creati
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 uuid = { version = "1", features = ["v4"] }
+tempfile = "3"
 zeroize = "1"
 
 sdkwork-api-sandbox-assembly = { path = "crates/sdkwork-api-sandbox-assembly" }
 sdkwork-sandbox-provider-spi = { path = "crates/sdkwork-sandbox-provider-spi" }
 sdkwork-sandbox-provider-local = { path = "crates/sdkwork-sandbox-provider-local" }
 sdkwork-sandbox-provider-firecracker = { path = "crates/sdkwork-sandbox-provider-firecracker" }
+sdkwork-sandbox-provider-microsandbox = { path = "crates/sdkwork-sandbox-provider-microsandbox" }
 sdkwork-intelligence-sandbox-service = { path = "crates/sdkwork-intelligence-sandbox-service" }
 sdkwork-intelligence-sandbox-pool-control = { path = "crates/sdkwork-intelligence-sandbox-pool-control" }
 sdkwork-intelligence-sandbox-template-authority = { path = "crates/sdkwork-intelligence-sandbox-template-authority" }

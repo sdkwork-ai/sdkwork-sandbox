@@ -216,9 +216,10 @@ test("the repository's own traceability chain resolves and the gate is not vacuo
   // registered as draft on 2026-10-06 and promoted by its own REVIEW;
   // ADR-20261006 (Fast-Start Launch authority) registered with its
   // acceptance; REQ-2026-0034 (worker launch execution authority)
-  // registered as draft the same day.
-  assert.equal(assessment.requirementsOnRecord, 34);
-  assert.equal(assessment.decisionsOnRecord, 38);
+  // registered as draft the same day. REQ-2026-0035 (Microsandbox provider)
+  // and ADR-20261127 (its SDK boundary) were registered on 2026-11-27.
+  assert.equal(assessment.requirementsOnRecord, 35);
+  assert.equal(assessment.decisionsOnRecord, 39);
   assert.equal(assessment.capabilityRowsUnattributed, 0);
 });
 

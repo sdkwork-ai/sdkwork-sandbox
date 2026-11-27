@@ -230,6 +230,11 @@ entries:
     layer: product
     audience: [product, architecture, engineering, security, review]
     status: ready
+  - id: REQ-2026-0035
+    path: docs/product/requirements/REQ-2026-0035-microsandbox-sandbox-provider.md
+    layer: work
+    audience: [product, architecture, engineering, security, operations, supply-chain, review]
+    status: ready
   - id: REQ-2026-0028
     path: docs/product/requirements/REQ-2026-0028-sandbox-e2b-compatible-api-sdk-family.md
     layer: work
@@ -425,6 +430,11 @@ entries:
     layer: work
     audience: [product, architecture, engineering, security, review]
     status: accepted
+  - id: ADR-20261127-MICROSANDBOX-PROVIDER
+    path: docs/architecture/decisions/ADR-20261127-microsandbox-provider-sdk-boundary.md
+    layer: work
+    audience: [architecture, engineering, security, operations, supply-chain, review]
+    status: proposed
   - id: PLAN-2026-0001
     path: docs/engineering/plans/PLAN-2026-0001-local-and-firecracker-provider-delivery.md
     layer: work
@@ -745,6 +755,11 @@ entries:
     layer: work
     audience: [product, architecture, engineering, security, review]
     status: accepted
+  - id: REVIEW-20261127-MICROSANDBOX-PROVIDER
+    path: docs/engineering/reviews/REVIEW-20261127-microsandbox-provider-architecture-security.md
+    layer: work
+    audience: [architecture, engineering, security, operations, supply-chain, review]
+    status: pending-human-review
 domains:
   - name: intelligence
     path: docs/product/prd/

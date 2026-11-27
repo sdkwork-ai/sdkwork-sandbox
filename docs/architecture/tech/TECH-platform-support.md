@@ -13,7 +13,7 @@
 **控制面与执行环境必须分开回答，因为二者的平台结论相反。**
 
 1. **控制面是平台中立的，且有机器证据。** 平台条件代码只允许出现在承载执行环境的 Provider crate
-   （`sdkwork-sandbox-provider-local`，见 §3.1 声明表）；控制面各 crate 的 `crates/*/src` 零平台标记
+   （`sdkwork-sandbox-provider-local` 与 `sdkwork-sandbox-provider-microsandbox`，见 §3.1 声明表）；控制面各 crate 的 `crates/*/src` 零平台标记
    （`#[cfg(windows)]`、`#[cfg(unix)]`、`std::process::Command`、`tokio::process`、`libc::`、`nix::`、
    `std::path::MAIN_SEPARATOR` 等标记类在控制面全为零命中）。这不是"看起来可移植"，而是被门禁锁死的
    不变量：任何平台条件代码一旦落地，必须先在本文 §3.1 声明它属于哪个平台、为什么。
@@ -51,6 +51,9 @@
 | `macos-arm64` | `unsupported` | 词汇表层面的判据，非实测：本仓 `tools/testing/sandbox-host-capability-evidence.mjs` 的 `HOST_CAPABILITY_IDS` 要求的原语（`namespace.mount`、`cgroup.v2-mounted`、`filesystem.overlayfs-supported`、`security.seccomp-mode`）在 Darwin 内核上不存在，macOS 上的容器实现本身依赖 Linux 虚拟机。结论依据该文件的能力词汇表；未做实测，故不声明任何实测数字 |
 
 **读法提醒**：`unsupported` 在这里的含义是"不能作为宿主承载本仓目标隔离模型"，不是"装不上"。
+Microsandbox Provider 的生产 preflight 进一步收紧为 Linux 原生 KVM（x86_64/aarch64）；WSL、
+Windows 和 macOS 不会因其 SDK 可编译而获得 MicroVm 保证，见
+[REQ-2026-0035](../../product/requirements/REQ-2026-0035-microsandbox-sandbox-provider.md)。
 控制面（生命周期服务、仓储、契约）在三个平台上都能编译运行。
 
 ## 2. 宿主能力实测对照
@@ -101,7 +104,7 @@ node tools/testing/sandbox-host-capability-evidence.mjs --target wsl:Ubuntu-22.0
 声明表与代码双向一致，且声明总数必须与 §表末的计数一致。测试代码同样计入，因为平台条件的**测试**
 也是一种平台声明。
 
-当前声明：20
+当前声明：39
 
 | 文件 | 标记 | 平台 | 理由 |
 | --- | --- | --- | --- |
@@ -125,14 +128,34 @@ node tools/testing/sandbox-host-capability-evidence.mjs --target wsl:Ubuntu-22.0
 | `crates/sdkwork-sandbox-provider-local/src/command_conformance_tests.rs` | `cfg-macro` | `windows-x64` | Conformance fixture 的回显参数（`/c echo` 前缀 vs 裸参数），同上双态 |
 | `crates/sdkwork-sandbox-provider-local/src/command_conformance_tests.rs` | `cfg-macro` | `windows-x64` | Conformance fixture 选平台长任务可执行名（`ping` vs `sleep`），同上双态 |
 | `crates/sdkwork-sandbox-provider-local/src/command_conformance_tests.rs` | `cfg-macro` | `windows-x64` | Conformance fixture 的长任务参数（`ping -n 30` vs `sleep 30`），同上双态 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/command_store.rs` | `cfg-unix` | `linux-x64-native` | Unix 目录 fsync 保证命令事实目录项持久化；非 Unix 仅保留文件 sync，生产执行仍只支持 Linux KVM |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/command_store.rs` | `cfg-unix` | `linux-x64-native` | 命令目录 sync 的非 Unix 编译分支，理由同上 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/lifecycle.rs` | `cfg-unix` | `linux-x64-native` | Provider 私有状态目录在 Unix 上强制 0700，防止宿主路径和命令事实被其他用户读取 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/lifecycle.rs` | `std-os` | `linux-x64-native` | 使用 Unix PermissionsExt 设置状态目录权限；仅 Linux KVM 是生产目标 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/persist.rs` | `cfg-unix` | `linux-x64-native` | Unix 目录 fsync 保证绑定与 fencing 快照目录项持久化，避免崩溃后丢失已确认状态 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/persist.rs` | `cfg-unix` | `linux-x64-native` | 快照目录 sync 的非 Unix 编译分支，理由同上 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `cfg-target-os` | `linux-x64-native` | OsStr 仅在 Linux 生产 preflight 与跨平台单元测试中导入，用于拒绝 MSB_AGENTD_PATH 覆盖 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `cfg-target-os` | `linux-x64-native` | Path/PathBuf 仅在 Linux 生产 preflight 与跨平台单元测试中导入 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `cfg-target-os` | `linux-x64-native` | SHA-256 类型仅在 Linux 生产 preflight 与跨平台单元测试中导入 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `cfg-target-os` | `linux-x64-native` | Tokio 文件句柄仅在 Linux 生产 preflight 与跨平台单元测试中导入 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `cfg-target-os` | `linux-x64-native` | 异步读取接口仅在 Linux 生产 preflight 与跨平台单元测试中导入 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `cfg-target-os` | `linux-x64-native` | 架构白名单仅接受 x86_64/aarch64；条件编译同时允许 Windows 单元测试验证拒绝逻辑 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `cfg-target-os` | `linux-x64-native` | 环境变量覆盖拒绝函数仅在生产 Linux 编译，并保留跨平台单元测试覆盖 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `cfg-target-os` | `linux-x64-native` | 非 Linux 主机在进入生产 preflight 前失败关闭；WSL、Windows、macOS 不获得 MicroVm 保证 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `cfg-target-os` | `linux-x64-native` | 非 Linux 编译分支直接返回 UnsupportedHost，不访问 KVM 或运行时制品 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `cfg-target-os` | `linux-x64-native` | 仅 Linux 编译真实 KVM、SHA-256 与官方 SDK 运行时解析检查 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `std-os` | `linux-x64-native` | 使用 Unix PermissionsExt 验证 runtime root 的 0700 权限 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `cfg-target-os` | `linux-x64-native` | 仅 Linux 校验 MSB_PATH 与配置制品的规范路径一致，避免进程全局运行时漂移 |
+| `crates/sdkwork-sandbox-provider-microsandbox/src/preflight.rs` | `cfg-target-os` | `linux-x64-native` | 仅 Linux 执行有界流式 SHA-256 制品校验 |
 
 **这张表为什么必须与代码双向一致。** 控制面之所以可移植，是因为它把
 所有平台相关工作都留给 Provider SPI 背后的适配器，服务层只做编排。因此：
 新增任何平台条件代码前，必须先确定它属于"控制面"还是"某个 Provider 实现"。属于控制面的平台条件代码
 是架构缺陷，应改为 SPI 能力位（`RuntimeCapability` / `IsolationAssurance`）；属于具体 Provider 的，
-应在该 Provider 的 crate 内落地并在此登记。当前声明的 20 项全部属于两类豁免：独立网关监听器的
-停机信号（传输面运维语义，不是沙箱隔离能力），以及 Local Provider 已授权命令执行切片的进程派生
-（Provider 执行面）；没有任何平台条件代码出现在 service、repository 或 routes crate 中。
+应在该 Provider 的 crate 内落地并在此登记。当前声明的 39 项属于三类豁免：独立网关监听器的
+停机信号（传输面运维语义，不是沙箱隔离能力），Local Provider 已授权命令执行切片的进程派生
+（Provider 执行面），以及 Microsandbox Provider 的 Linux KVM preflight、私有目录权限和持久化
+同步（Provider 执行面）；没有任何平台条件代码出现在 service、repository 或 routes crate 中。
 
 性能测量所需的 OS 采样也被刻意留在仓库外
 （[`tools/bench-sandbox-lifecycle.mjs`](../../../tools/bench-sandbox-lifecycle.mjs) 的 Node 侧），
