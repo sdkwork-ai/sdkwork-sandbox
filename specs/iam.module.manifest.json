@@ -15,7 +15,8 @@
         "action": "read",
         "status": "active",
         "since": "1.0.0",
-        "replacementCode": null
+        "replacementCode": null,
+        "group": "sandbox.sandbox_instances"
       },
       {
         "code": "sandbox.instances.create",
@@ -24,7 +25,8 @@
         "action": "create",
         "status": "active",
         "since": "1.0.0",
-        "replacementCode": null
+        "replacementCode": null,
+        "group": "sandbox.sandbox_instances"
       },
       {
         "code": "sandbox.instances.update",
@@ -33,7 +35,8 @@
         "action": "update",
         "status": "active",
         "since": "1.0.0",
-        "replacementCode": null
+        "replacementCode": null,
+        "group": "sandbox.sandbox_instances"
       },
       {
         "code": "sandbox.instances.delete",
@@ -42,11 +45,23 @@
         "action": "delete",
         "status": "active",
         "since": "1.0.0",
-        "replacementCode": null
+        "replacementCode": null,
+        "group": "sandbox.sandbox_instances"
       }
     ],
     "openapiAuthorities": [
       "sdkwork-sandbox-app-api"
+    ],
+    "groups": [
+      {
+        "code": "sandbox.sandbox_instances",
+        "name": "Instances",
+        "description": "Permission bundle owned by sandbox for instances",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      }
     ]
   },
   "roles": {
