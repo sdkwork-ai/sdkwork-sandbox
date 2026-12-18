@@ -52,5 +52,6 @@
   },
   "devDependencies": {
     "@sdkwork/app-topology": "workspace:*"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }
