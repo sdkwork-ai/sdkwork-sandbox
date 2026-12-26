@@ -76,3 +76,6 @@ temp/
 .next/
 coverage/
 target/
+
+# IDE and package-manager local state
+.pnpm-store/
