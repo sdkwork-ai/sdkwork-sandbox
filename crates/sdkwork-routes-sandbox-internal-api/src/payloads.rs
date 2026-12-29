@@ -168,6 +168,9 @@ pub struct CreateSandboxInstanceRequest {
     pub sandbox_instance_expires_at: Option<String>,
     #[serde(default)]
     pub sandbox_workspace_id: Option<String>,
+    /// Optional Compute-owned instance reference bound to the sandbox.
+    #[serde(default)]
+    pub compute_instance_id: Option<String>,
 }
 
 impl CreateSandboxInstanceRequest {
@@ -199,6 +202,7 @@ impl CreateSandboxInstanceRequest {
             sandbox_instance_auto_start: self.sandbox_instance_auto_start,
             sandbox_instance_expires_at: self.sandbox_instance_expires_at,
             sandbox_workspace_id: parse_workspace_id(self.sandbox_workspace_id)?,
+            compute_instance_id: self.compute_instance_id,
         })
     }
 }
@@ -291,6 +295,9 @@ pub struct SandboxInstanceView {
     pub sandbox_instance_expires_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sandbox_workspace_id: Option<String>,
+    /// Compute-owned instance reference bound through the Compute allocation contract.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub compute_instance_id: Option<String>,
     /// `int64` on the wire (`API_SPEC.md` section 13.6): a browser must not
     /// round the optimistic-concurrency version.
     #[serde(with = "sdkwork_utils_rust::serde_uint64")]
@@ -334,6 +341,7 @@ impl From<&SandboxInstance> for SandboxInstanceView {
             sandbox_workspace_id: sandbox_instance
                 .sandbox_workspace_id()
                 .map(|workspace_id| workspace_id.as_str().to_owned()),
+            compute_instance_id: sandbox_instance.compute_instance_id().map(str::to_owned),
             sandbox_version: sandbox_instance.sandbox_version(),
             created_at: sandbox_instance.created_at().map(str::to_owned),
             updated_at: sandbox_instance.updated_at().map(str::to_owned),

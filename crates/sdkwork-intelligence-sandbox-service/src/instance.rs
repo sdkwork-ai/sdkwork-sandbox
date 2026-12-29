@@ -21,6 +21,8 @@ pub const MAX_SANDBOX_INSTANCE_VERSION: u64 = i64::MAX as u64;
 pub const MAX_SANDBOX_INSTANCE_NAME_LENGTH: usize = 128;
 pub const MAX_SANDBOX_INSTANCE_BASE_IMAGE_LENGTH: usize = 256;
 pub const MAX_SANDBOX_INSTANCE_REQUIRED_CAPABILITIES: usize = 32;
+/// Upper bound of the optional cross-module Compute instance reference.
+pub const MAX_COMPUTE_INSTANCE_ID_LENGTH: usize = 128;
 
 /// Upper bound of the offset listing's page number (`PAGINATION_SPEC.md`
 /// section 3: offset mode targets low-volume stable lists; deep pages degrade
@@ -259,6 +261,9 @@ pub struct CreateSandboxInstanceCommand {
     pub sandbox_instance_auto_start: bool,
     pub sandbox_instance_expires_at: Option<String>,
     pub sandbox_workspace_id: Option<SandboxWorkspaceId>,
+    /// Optional Compute-owned instance reference bound when the sandbox is
+    /// provisioned through the Compute allocation contract.
+    pub compute_instance_id: Option<String>,
 }
 
 /// Partial update. `None` leaves the stored value untouched.
@@ -320,6 +325,7 @@ pub struct SandboxInstance {
     sandbox_instance_auto_start: bool,
     sandbox_instance_expires_at: Option<String>,
     sandbox_workspace_id: Option<SandboxWorkspaceId>,
+    compute_instance_id: Option<String>,
     sandbox_instance_last_failure: Option<SandboxSessionFailure>,
     sandbox_version: u64,
     /// Storage-assigned creation timestamp, projected as RFC 3339 UTC. `None`
@@ -355,6 +361,7 @@ impl SandboxInstance {
         if let Some(expires_at) = command.sandbox_instance_expires_at.as_deref() {
             validate_expires_at(expires_at)?;
         }
+        validate_compute_instance_id(command.compute_instance_id.as_deref())?;
         Ok(Self {
             tenant_id: command.tenant_id,
             sandbox_instance_id: SandboxInstanceId::generate(),
@@ -372,6 +379,9 @@ impl SandboxInstance {
             sandbox_instance_auto_start: command.sandbox_instance_auto_start,
             sandbox_instance_expires_at: command.sandbox_instance_expires_at,
             sandbox_workspace_id: command.sandbox_workspace_id,
+            compute_instance_id: command
+                .compute_instance_id
+                .map(|value| value.trim().to_owned()),
             sandbox_instance_last_failure: None,
             sandbox_version: 0,
             created_at: None,
@@ -401,6 +411,7 @@ impl SandboxInstance {
         sandbox_instance_auto_start: bool,
         sandbox_instance_expires_at: Option<String>,
         sandbox_workspace_id: Option<SandboxWorkspaceId>,
+        compute_instance_id: Option<String>,
         sandbox_instance_last_failure: Option<SandboxSessionFailure>,
         sandbox_version: u64,
         created_at: Option<String>,
@@ -423,6 +434,7 @@ impl SandboxInstance {
             sandbox_instance_auto_start,
             sandbox_instance_expires_at,
             sandbox_workspace_id,
+            compute_instance_id,
             sandbox_instance_last_failure,
             sandbox_version,
             created_at,
@@ -509,6 +521,12 @@ impl SandboxInstance {
     #[must_use]
     pub fn sandbox_workspace_id(&self) -> Option<&SandboxWorkspaceId> {
         self.sandbox_workspace_id.as_ref()
+    }
+
+    /// Compute-owned instance reference bound to this sandbox instance.
+    #[must_use]
+    pub fn compute_instance_id(&self) -> Option<&str> {
+        self.compute_instance_id.as_deref()
     }
 
     #[must_use]
@@ -661,6 +679,22 @@ fn validate_base_image(sandbox_instance_base_image: &str) -> SandboxInstanceResu
             field: "sandboxInstanceBaseImage",
             detail: "must be a non-empty image reference of at most 256 characters",
         });
+    }
+    Ok(())
+}
+
+fn validate_compute_instance_id(compute_instance_id: Option<&str>) -> SandboxInstanceResult<()> {
+    if let Some(value) = compute_instance_id {
+        let trimmed = value.trim();
+        if trimmed.is_empty()
+            || value.chars().count() > MAX_COMPUTE_INSTANCE_ID_LENGTH
+            || value.chars().any(char::is_control)
+        {
+            return Err(SandboxInstanceError::Validation {
+                field: "computeInstanceId",
+                detail: "must be a non-empty identifier of at most 128 characters",
+            });
+        }
     }
     Ok(())
 }

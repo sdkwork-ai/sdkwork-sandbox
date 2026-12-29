@@ -1481,6 +1481,7 @@ async fn sandbox_postgres_repository_enforces_durable_lifecycle_contract() {
             sandbox_instance_auto_start: false,
             sandbox_instance_expires_at: None,
             sandbox_workspace_id: None,
+            compute_instance_id: None,
         })
         .unwrap_or_else(|error| panic!("sandbox instance request failed: {error}"));
         let sandbox_stored_instance = sandbox_instance_repository

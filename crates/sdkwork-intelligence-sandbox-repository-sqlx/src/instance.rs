@@ -55,6 +55,7 @@ const SANDBOX_INSTANCE_COLUMNS: &str = "tenant_id, \
      to_char(sandbox_instance_expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
         AS sandbox_instance_expires_at, \
      sandbox_workspace_id, \
+     compute_instance_id, \
      sandbox_instance_last_failure, \
      version, \
      to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at, \
@@ -172,6 +173,9 @@ impl SqlxSandboxInstanceRepository {
         let sandbox_workspace_id = sandbox_instance_row
             .try_get::<Option<String>, _>("sandbox_workspace_id")
             .map_err(|_| invalid())?;
+        let compute_instance_id = sandbox_instance_row
+            .try_get::<Option<String>, _>("compute_instance_id")
+            .map_err(|_| invalid())?;
         let sandbox_instance_last_failure = sandbox_instance_row
             .try_get::<Option<String>, _>("sandbox_instance_last_failure")
             .map_err(|_| invalid())?;
@@ -214,6 +218,7 @@ impl SqlxSandboxInstanceRepository {
             sandbox_workspace_id
                 .map(|value| SandboxWorkspaceId::parse(value).map_err(|_| invalid()))
                 .transpose()?,
+            compute_instance_id,
             sandbox_instance_last_failure
                 .map(|value| parse_sandbox_session_failure(&value).map_err(|_| invalid()))
                 .transpose()?,
@@ -269,12 +274,12 @@ impl SandboxInstanceRepository for SqlxSandboxInstanceRepository {
                 sandbox_instance_base_image, sandbox_instance_vcpu_count, \
                 sandbox_instance_memory_mb, sandbox_instance_disk_mb, \
                 sandbox_instance_required_capabilities, sandbox_instance_minimum_assurance, \
-                sandbox_instance_runtime_kind, \
+                sandbox_instance_runtime_kind, compute_instance_id, \
                 sandbox_instance_auto_start, sandbox_instance_expires_at, sandbox_workspace_id, \
                 version\
              ) VALUES (\
                 $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, \
-                CAST($14 AS TIMESTAMPTZ), $15, $16, $17\
+                $14, $15, CAST($16 AS TIMESTAMPTZ), $17, $18\
              ) RETURNING {SANDBOX_INSTANCE_COLUMNS}"
         );
         let mut sandbox_tx = self.sandbox_write_transaction().await?;
@@ -307,6 +312,7 @@ impl SandboxInstanceRepository for SqlxSandboxInstanceRepository {
             .bind(sandbox_runtime_kind_value(
                 sandbox_instance.sandbox_instance_runtime_kind(),
             ))
+            .bind(sandbox_instance.compute_instance_id())
             .bind(sandbox_instance.sandbox_instance_auto_start())
             .bind(sandbox_instance_expires_at_bind(sandbox_instance))
             .bind(

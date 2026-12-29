@@ -545,6 +545,7 @@ mod tests {
             sandbox_instance_auto_start: false,
             sandbox_instance_expires_at: None,
             sandbox_workspace_id: None,
+            compute_instance_id: None,
         }
     }
 
