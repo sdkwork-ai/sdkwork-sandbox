@@ -45,7 +45,7 @@ Related: `../docs/product/requirements/REQ-2026-0005-durable-sandbox-session-rep
 This module is in **initialization state** for greenfield deployments:
 
 1. **Baseline** — `database/ddl/baseline/{engine}/0001_sandbox_baseline.sql` contains the full DDL snapshot.
-2. **Migrations** — `database/migrations/{engine}/` is reserved for post-GA incremental schema changes only. It is intentionally empty at initialization.
+2. **Migrations** - `database/migrations/{engine}/` carries 2 ordered incremental migration(s); the committed baseline plus these migrations replay to the current contract.
 3. **Drift** — run `pnpm db:drift:check` before release.
 
 ## Commands
