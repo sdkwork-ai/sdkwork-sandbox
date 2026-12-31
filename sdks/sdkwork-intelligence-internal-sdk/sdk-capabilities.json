@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:bc0fad1b2c57d826c322e3c4718c8b49ef1d9f13eb02c153a18148e0e7c055ae",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-intelligence-internal-sdk",
+  "sdkName": "sdkwork-intelligence-internal-sdk",
+  "title": "SDKWork Intelligence Internal API SDK",
+  "sdkOwner": "sdkwork-sandbox",
+  "apiAuthority": "sdkwork-intelligence-internal-api",
+  "apiPrefix": null,
+  "surface": "internal-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "ingress-token"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/intelligence-internal-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/intelligence-internal-sdk",
+      "transportPackageName": "sdkwork-intelligence-internal-sdk-generated-typescript",
+      "workspace": "sdkwork-intelligence-internal-sdk-typescript",
+      "generatedOutput": "sdkwork-intelligence-internal-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-intelligence-internal-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/intelligence-internal-sdk",
+      "status": "materialized",
+      "version": "1.0.0"
+    },
+    {
+      "language": "python",
+      "packageName": "sdkwork-intelligence-internal-sdk",
+      "transportPackageName": "sdkwork-intelligence-internal-sdk-generated-typescript",
+      "workspace": "sdkwork-intelligence-internal-sdk-python",
+      "generatedOutput": "sdkwork-intelligence-internal-sdk-python/generated/server-openapi",
+      "generatedReadme": "sdkwork-intelligence-internal-sdk-python/generated/server-openapi/README.md",
+      "install": "pip install sdkwork-intelligence-internal-sdk",
+      "status": "materialized",
+      "version": "1.0.0"
+    },
+    {
+      "language": "rust",
+      "packageName": "sdkwork-intelligence-internal-sdk",
+      "transportPackageName": "sdkwork-intelligence-internal-sdk-generated-typescript",
+      "workspace": "sdkwork-intelligence-internal-sdk-rust",
+      "generatedOutput": "sdkwork-intelligence-internal-sdk-rust/generated/server-openapi",
+      "generatedReadme": "sdkwork-intelligence-internal-sdk-rust/generated/server-openapi/README.md",
+      "install": "cargo add sdkwork-intelligence-internal-sdk",
+      "status": "materialized",
+      "version": "1.0.0"
+    }
+  ],
+  "resources": [
+    {
+      "name": "sandboxInstances",
+      "tag": "sandboxInstances",
+      "operations": [
+        {
+          "operationId": "listSandboxInstances",
+          "callPath": "sandboxInstances.listSandboxInstances",
+          "action": "listSandboxInstances",
+          "httpMethod": "GET",
+          "path": "/internal/v3/api/intelligence/sandbox/sandbox_instances",
+          "auth": "ingress-token",
+          "summary": "Cursor-paged instance listing (store-level keyset seek; PAGINATION_SPEC.md)"
+        },
+        {
+          "operationId": "createSandboxInstance",
+          "callPath": "sandboxInstances.createSandboxInstance",
+          "action": "createSandboxInstance",
+          "httpMethod": "POST",
+          "path": "/internal/v3/api/intelligence/sandbox/sandbox_instances",
+          "auth": "ingress-token",
+          "summary": "Creates one sandbox instance registry record"
+        },
+        {
+          "operationId": "retrieveSandboxInstance",
+          "callPath": "sandboxInstances.retrieveSandboxInstance",
+          "action": "retrieveSandboxInstance",
+          "httpMethod": "GET",
+          "path": "/internal/v3/api/intelligence/sandbox/sandbox_instances/{sandboxInstanceId}",
+          "auth": "ingress-token",
+          "summary": "Retrieves one sandbox instance"
+        },
+        {
+          "operationId": "updateSandboxInstance",
+          "callPath": "sandboxInstances.updateSandboxInstance",
+          "action": "updateSandboxInstance",
+          "httpMethod": "PATCH",
+          "path": "/internal/v3/api/intelligence/sandbox/sandbox_instances/{sandboxInstanceId}",
+          "auth": "ingress-token",
+          "summary": "Updates mutable instance fields (name, expiry)"
+        },
+        {
+          "operationId": "deleteSandboxInstance",
+          "callPath": "sandboxInstances.deleteSandboxInstance",
+          "action": "deleteSandboxInstance",
+          "httpMethod": "DELETE",
+          "path": "/internal/v3/api/intelligence/sandbox/sandbox_instances/{sandboxInstanceId}",
+          "auth": "ingress-token",
+          "summary": "Deletes one sandbox instance"
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/intelligence-internal-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-intelligence-internal-sdk-typescript/generated/server-openapi/README.md",
+      "sdkwork-intelligence-internal-sdk-python/generated/server-openapi/README.md",
+      "sdkwork-intelligence-internal-sdk-rust/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": null,
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": []
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}
