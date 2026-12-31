@@ -1,9 +1,9 @@
 {
-  "name": "sdkwork-intelligence-internal-api-sdk-generated-typescript",
+  "name": "sdkwork-intelligence-internal-sdk-generated-typescript",
   "version": "1.0.0",
   "private": true,
   "sdkworkRole": "transport",
-  "description": "Generator-owned TypeScript transport SDK for sdkwork-intelligence-internal-api-sdk.",
+  "description": "Generator-owned TypeScript transport SDK for sdkwork-intelligence-internal-sdk.",
   "author": "SDKWork Team",
   "license": "MIT",
   "type": "module",

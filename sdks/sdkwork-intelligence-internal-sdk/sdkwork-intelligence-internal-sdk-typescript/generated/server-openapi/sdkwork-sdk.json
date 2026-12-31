@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "language": "typescript",
   "sdkType": "custom",
-  "packageName": "sdkwork-intelligence-internal-api-sdk-generated-typescript",
-  "transportPackageName": "sdkwork-intelligence-internal-api-sdk-generated-typescript",
-  "consumerPackageName": "@sdkwork/intelligence-internal-api-sdk",
+  "packageName": "sdkwork-intelligence-internal-sdk-generated-typescript",
+  "transportPackageName": "sdkwork-intelligence-internal-sdk-generated-typescript",
+  "consumerPackageName": "@sdkwork/intelligence-internal-sdk",
   "generator": "@sdkwork/sdk-generator",
   "capabilities": {
     "supportsGeneratedTests": true,

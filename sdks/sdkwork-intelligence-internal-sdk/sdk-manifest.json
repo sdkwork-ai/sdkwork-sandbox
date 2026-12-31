@@ -6,6 +6,7 @@
   "transportPackageName": "sdkwork-intelligence-internal-sdk-generated-typescript",
   "typescript": {
     "composedRoot": "sdkwork-intelligence-internal-sdk-typescript",
+    "composedEntry": "sdkwork-intelligence-internal-sdk-typescript/src/index.ts",
     "transportRoot": "sdkwork-intelligence-internal-sdk-typescript/generated/server-openapi",
     "transportEntry": "sdkwork-intelligence-internal-sdk-typescript/generated/server-openapi/src/index.ts"
   },
