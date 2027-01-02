@@ -1,8 +1,8 @@
 import {
   createClient as createGeneratedInternalClient,
-  SdkworkBackendClient,
+  SdkworkIntelligenceInternalClient as SdkworkBackendClient,
 } from '../generated/server-openapi/src/index';
-import type { SdkworkBackendConfig } from '../generated/server-openapi/src/types/common';
+import type { SdkworkCustomConfig as SdkworkBackendConfig } from '../generated/server-openapi/src/types/common';
 
 export { SdkworkBackendClient, createGeneratedInternalClient };
 export type { SdkworkBackendConfig };
